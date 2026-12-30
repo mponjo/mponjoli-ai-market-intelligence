@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPONJOLI AI Market Intelligence</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="demoBanner" class="banner demo hidden" data-i18n="demo_banner"></div>
+<div id="staleBanner" class="banner stale hidden" data-i18n="stale_warning"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">M</div>
+    <div>
+      <div class="brand-name">MPONJOLI <span>AI</span></div>
+      <div class="brand-sub" data-i18n="tagline"></div>
+    </div>
+  </div>
+  <div class="status-strip">
+    <div class="pill" id="pillApp"><i></i><span data-i18n="status_app"></span><b>-</b></div>
+    <div class="pill" id="pillMt5"><i></i><span data-i18n="status_mt5"></span><b>-</b></div>
+    <div class="pill" id="pillBroker"><i></i><span data-i18n="status_broker"></span><b>-</b></div>
+    <div class="pill" id="pillClaude"><i></i><span data-i18n="status_claude"></span><b>-</b></div>
+    <div class="clock"><span data-i18n="tz_label"></span> <b id="tzClock">--:--:--</b></div>
+    <div class="clock muted"><span data-i18n="last_update"></span> <b id="lastUpdate">-</b></div>
+  </div>
+  <div class="top-actions">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button data-lang="en">EN</button><button data-lang="sw">SW</button>
+    </div>
+    <button class="btn ghost" id="btnReconnect" data-i18n="btn_reconnect"></button>
+    <button class="btn ghost" id="btnResearch" data-i18n="btn_research"></button>
+    <button class="btn ghost" id="btnDiag" data-i18n="btn_diagnostics"></button>
+    <button class="btn ghost" id="btnSettings" data-i18n="btn_settings"></button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- LEFT: watchlist + alerts -->
+  <aside class="col left">
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="watchlist"></h2></div>
+      <table class="watch">
+        <thead><tr><th data-i18n="col_symbol"></th><th data-i18n="col_bid"></th><th data-i18n="col_spread"></th><th data-i18n="col_change"></th></tr></thead>
+        <tbody id="watchBody"></tbody>
+      </table>
+      <div id="unresolved" class="small muted"></div>
+      <form id="addForm" class="add-row">
+        <input id="addInput" list="symbolList" autocomplete="off" data-i18n-ph="add_symbol_ph">
+        <datalist id="symbolList"></datalist>
+        <button class="btn" type="submit" data-i18n="add"></button>
+      </form>
+    </section>
+    <section class="panel grow">
+      <div class="panel-head"><h2 data-i18n="alerts"></h2><button class="link" id="clearAlerts" data-i18n="clear"></button></div>
+      <div id="alertList" class="alert-list"></div>
+    </section>
+  </aside>
+
+  <!-- CENTER: chart + intelligence -->
+  <section class="col center">
+    <section class="panel chart-panel">
+      <div class="chart-head">
+        <div class="sym-title"><span id="symTitle">-</span><span id="symPrice" class="mono"></span><span id="symStatus" class="tag"></span></div>
+        <div class="tf-tabs" id="tfTabs">
+          <button data-tf="D1">D1</button><button data-tf="H4">H4</button><button data-tf="H1" class="active">H1</button><button data-tf="M15">M15</button>
+        </div>
+      </div>
+      <div class="overlay-toggles" id="ovToggles">
+        <label><input type="checkbox" data-ov="monthly" checked><span data-i18n="ov_monthly"></span></label>
+        <label><input type="checkbox" data-ov="structure" checked><span data-i18n="ov_structure"></span></label>
+        <label><input type="checkbox" data-ov="sweeps" checked><span data-i18n="ov_sweeps"></span></label>
+        <label><input type="checkbox" data-ov="fvg" checked><span data-i18n="ov_fvg"></span></label>
+        <label><input type="checkbox" data-ov="ob" checked><span data-i18n="ov_ob"></span></label>
+        <label><input type="checkbox" data-ov="vp"><span data-i18n="ov_vp"></span></label>
+        <label><input type="checkbox" data-ov="plan" checked><span data-i18n="ov_plan"></span></label>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <div id="chart"></div>
+        <canvas id="overlay"></canvas>
+        <div id="chartMsg" class="chart-msg hidden"></div>
+      </div>
+      <div class="chart-foot small muted"><span data-i18n="forming_candle"></span> · <span data-i18n="source"></span>: <b id="chartSource">-</b></div>
+    </section>
+
+    <section class="panel tabs-panel">
+      <div class="tabs" id="lowerTabs">
+        <button data-tab="intel" class="active" data-i18n="intelligence"></button>
+        <button data-tab="vp" data-i18n="volume_profile"></button>
+        <button data-tab="hist" data-i18n="history"></button>
+      </div>
+      <div class="tab-body" id="tab-intel"><div class="engines" id="engines"></div></div>
+      <div class="tab-body hidden" id="tab-vp">
+        <form id="vpForm" class="inline-form">
+          <label><span data-i18n="vp_tf"></span><select id="vpTf"><option>H1</option><option>H4</option><option>M15</option><option>D1</option></select></label>
+          <label><span data-i18n="vp_range"></span><input id="vpBars" type="number" value="240" min="20" max="3000"></label>
+          <label><span data-i18n="vp_method"></span><select id="vpMethod">
+            <option value="auto" data-i18n="method_auto"></option><option value="candles" data-i18n="method_candles"></option><option value="ticks" data-i18n="method_ticks"></option></select></label>
+          <button class="btn" type="submit" data-i18n="vp_run"></button>
+        </form>
+        <div id="vpResult"></div>
+      </div>
+      <div class="tab-body hidden" id="tab-hist"><div id="histList"></div></div>
+    </section>
+  </section>
+
+  <!-- RIGHT: decision, plan, bias, AI, risk -->
+  <aside class="col right">
+    <section class="panel decision-panel" id="decisionPanel">
+      <div class="panel-head"><h2 data-i18n="decision"></h2><span id="decisionAge" class="small muted"></span></div>
+      <div class="decision" id="decisionBox"><div class="d-label">-</div><div class="d-class"></div></div>
+      <ul id="decisionReasons" class="reasons"></ul>
+      <div class="small muted" data-i18n="read_only"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="opportunity"></h2></div>
+      <div id="planBox"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="bias_panel"></h2><span class="small muted" data-i18n="daily_context"></span></div>
+      <div id="biasBox"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 data-i18n="ai_panel"></h2></div>
+      <button class="btn primary wide" id="btnAnalyse" data-i18n="analyse_market"></button>
+      <div id="aiBox" class="ai-box"></div>
+    </section>
+
+    <section class="panel">
+      <details id="riskDetails">
+        <summary><h2 data-i18n="risk"></h2></summary>
+        <form id="riskForm" class="grid2">
+          <label><span data-i18n="balance"></span><input id="rkBalance" type="number" step="any" value="1000"></label>
+          <label><span data-i18n="risk_pct"></span><input id="rkPct" type="number" step="any" value="1"></label>
+          <label><span data-i18n="max_risk"></span><input id="rkMax" type="number" step="any" placeholder="10"></label>
+          <label><span data-i18n="entry"></span><input id="rkEntry" type="number" step="any"></label>
+          <label><span data-i18n="stop"></span><input id="rkStop" type="number" step="any"></label>
+          <label><span data-i18n="targets"></span><input id="rkTargets" type="text"></label>
+          <button class="btn ghost" type="button" id="rkUsePlan" data-i18n="use_plan"></button>
+          <button class="btn" type="submit" data-i18n="calculate"></button>
+        </form>
+        <div id="riskResult"></div>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<!-- Settings modal -->
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-head"><h2 data-i18n="settings"></h2><button class="link" data-close data-i18n="close"></button></div>
+    <div class="modal-body">
+      <h3 data-i18n="api_key"></h3>
+      <div class="small muted" data-i18n="key_note"></div>
+      <div class="row"><input id="apiKey" type="password" autocomplete="off" data-i18n-ph="api_key_ph">
+        <button class="btn" id="saveKey" data-i18n="save"></button><button class="btn ghost" id="testKey" data-i18n="test"></button>
+        <button class="btn ghost danger" id="delKey" data-i18n="remove"></button></div>
+      <div id="keyStatus" class="small"></div>
+      <form id="settingsForm" class="grid2">
+        <label><span data-i18n="model"></span><input id="setModel" type="text"></label>
+        <label><span data-i18n="language"></span><select id="setLang"><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
+        <label class="check"><input id="setAuto" type="checkbox"><span data-i18n="auto_ai"></span></label>
+        <label><span data-i18n="interval_min"></span><input id="setInterval" type="number" min="5" max="1440"></label>
+        <h3 class="span2" data-i18n="thresholds"></h3>
+        <label><span data-i18n="min_rr"></span><input id="setRR" type="number" step="0.1" min="1" max="10"></label>
+        <label><span data-i18n="swing_strength"></span><input id="setSwing" type="number" min="1" max="5"></label>
+        <label><span data-i18n="trade_thr"></span><input id="setTrade" type="number" min="30" max="100"></label>
+        <label><span data-i18n="wait_thr"></span><input id="setWait" type="number" min="10" max="100"></label>
+        <h3 class="span2" data-i18n="alerts_cfg"></h3>
+        <div class="span2" id="alertTypes"></div>
+        <label class="check"><input id="setSound" type="checkbox"><span data-i18n="sound"></span></label>
+        <label class="check"><input id="setDesktop" type="checkbox"><span data-i18n="desktop"></span></label>
+        <button class="btn primary span2" type="submit" data-i18n="save"></button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Diagnostics modal -->
+<div class="modal hidden" id="diagModal">
+  <div class="modal-card wide">
+    <div class="modal-head"><h2 data-i18n="diagnostics"></h2><div><button class="btn ghost" id="diagRun" data-i18n="run_again"></button> <button class="link" data-close data-i18n="close"></button></div></div>
+    <div class="modal-body" id="diagBody"></div>
+  </div>
+</div>
+
+<!-- Research modal -->
+<div class="modal hidden" id="researchModal">
+  <div class="modal-card wide">
+    <div class="modal-head"><h2 data-i18n="research"></h2><button class="link" data-close data-i18n="close"></button></div>
+    <div class="modal-body">
+      <form id="btForm" class="inline-form">
+        <label><span data-i18n="symbols"></span><select id="btSymbols" multiple size="4"></select></label>
+        <label><span data-i18n="timeframes"></span><select id="btTfs" multiple size="3"><option selected>H4</option><option selected>H1</option><option>M15</option></select></label>
+        <label><span data-i18n="months"></span><select id="btMonths"><option>3</option><option selected>6</option><option>12</option><option>24</option></select></label>
+        <label><span data-i18n="slippage"></span><input id="btSlip" type="number" value="0" step="any" min="0"></label>
+        <button class="btn primary" type="submit" data-i18n="run_backtest"></button>
+      </form>
+      <div id="btProgress" class="small"></div>
+      <div id="btResults"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/assets/lightweight-charts.standalone.production.js"></script>
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/chart.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
